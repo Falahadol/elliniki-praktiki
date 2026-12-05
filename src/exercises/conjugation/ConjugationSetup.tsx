@@ -1,0 +1,104 @@
+import { useState } from 'react'
+import type { ConjugationContent } from '../../content/conjugation'
+import { SESSION_LENGTHS, type SessionLength } from './buildQueue'
+
+export type SetupChoice = { groupIds: string[]; length: SessionLength }
+
+const storageKey = 'conjugation.setup'
+
+function loadSetupChoice(content: ConjugationContent): SetupChoice {
+  const knownIds = new Set(content.groups.map((group) => group.id))
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as SetupChoice | null
+    if (saved && SESSION_LENGTHS.includes(saved.length)) {
+      return { groupIds: saved.groupIds.filter((id) => knownIds.has(id)), length: saved.length }
+    }
+  } catch {
+    localStorage.removeItem(storageKey)
+  }
+  return { groupIds: content.groups.slice(0, 1).map((group) => group.id), length: SESSION_LENGTHS[0] }
+}
+
+function lengthLabel(length: SessionLength) {
+  return length === 'all' ? 'Все' : String(length)
+}
+
+type Props = { content: ConjugationContent; onStart: (choice: SetupChoice) => void }
+
+export function ConjugationSetup({ content, onStart }: Props) {
+  const [choice, setChoice] = useState(() => loadSetupChoice(content))
+  const allSelected = choice.groupIds.length === content.groups.length
+
+  const toggleGroup = (id: string) =>
+    setChoice((current) => ({
+      ...current,
+      groupIds: current.groupIds.includes(id)
+        ? current.groupIds.filter((groupId) => groupId !== id)
+        : [...current.groupIds, id],
+    }))
+
+  const toggleAll = () =>
+    setChoice((current) => ({ ...current, groupIds: allSelected ? [] : content.groups.map((group) => group.id) }))
+
+  const start = () => {
+    localStorage.setItem(storageKey, JSON.stringify(choice))
+    onStart(choice)
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold">Спряжение глаголов</h1>
+
+      <section className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-slate-700">Группы глаголов</h2>
+          <button type="button" onClick={toggleAll} className="text-sm font-medium text-blue-700">
+            {allSelected ? 'Снять все' : 'Выбрать все'}
+          </button>
+        </div>
+        {content.groups.map((group) => (
+          <label
+            key={group.id}
+            className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 has-checked:border-blue-600 has-checked:bg-blue-50"
+          >
+            <input
+              type="checkbox"
+              className="size-5 accent-blue-700"
+              checked={choice.groupIds.includes(group.id)}
+              onChange={() => toggleGroup(group.id)}
+            />
+            <span className="flex-1 font-medium">{group.title}</span>
+            <span className="text-sm text-slate-500">{group.verbs.length} гл.</span>
+          </label>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="font-semibold text-slate-700">Сколько вопросов</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {SESSION_LENGTHS.map((length) => (
+            <button
+              key={length}
+              type="button"
+              onClick={() => setChoice((current) => ({ ...current, length }))}
+              className={`rounded-xl border py-3 font-medium ${
+                choice.length === length ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white'
+              }`}
+            >
+              {lengthLabel(length)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <button
+        type="button"
+        disabled={choice.groupIds.length === 0}
+        onClick={start}
+        className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white disabled:bg-slate-300"
+      >
+        Начать
+      </button>
+    </div>
+  )
+}
