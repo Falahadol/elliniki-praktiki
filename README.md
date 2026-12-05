@@ -29,5 +29,13 @@ npm run build
 npx firebase deploy
 ```
 
-`.env.local` (не в git) содержит web-конфиг Firebase. Список ключей — в `.env.example`; значения выдаёт
+## Деплой
+
+Push в `main` — GitHub Actions прогоняет тесты, собирает сайт и публикует его на Firebase Hosting.
+Pull request получает превью-ссылку. Конфиг Firebase для сборки лежит в переменных репозитория
+(`Settings → Secrets and variables → Actions → Variables`), ключ сервисного аккаунта — в секрете
+`FIREBASE_SERVICE_ACCOUNT_ELLINIKI_PRAKTIKI`. Правила Firestore (`firestore.rules`) публикуются вручную:
+`npx firebase deploy --only firestore:rules`.
+
+`.env.local` (не в git) содержит web-конфиг Firebase для локальной разработки. Список ключей — в `.env.example`; значения выдаёт
 `npx firebase apps:sdkconfig WEB`.
