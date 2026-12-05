@@ -2,8 +2,8 @@ import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { conjugation } from '../content/conjugation'
-import { exerciseTitle } from '../exercises/registry'
 import { db } from '../firebase'
+import { useI18n } from '../i18n/LocaleContext'
 import type { GroupStats, SessionRecord } from './model'
 import { localDay, visibleStreak } from './streak'
 import { accuracyPercent, hardestForms } from './summarize'
@@ -35,6 +35,7 @@ function Tile({ label, value }: { label: string; value: string }) {
 
 export function StatsPage() {
   const { user, profile, ready, signIn } = useAuth()
+  const { t } = useI18n()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
   const [today] = useState(() => localDay(new Date()))
@@ -60,9 +61,9 @@ export function StatsPage() {
   if (!user) {
     return (
       <div className="flex flex-col items-center gap-4 rounded-3xl bg-white px-6 py-10 text-center shadow-sm">
-        <p className="text-slate-700">Статистика сохраняется только после входа.</p>
+        <p className="text-slate-700">{t.stats.signInNeeded}</p>
         <button type="button" onClick={() => void signIn()} className="rounded-2xl bg-blue-700 px-6 py-3 font-semibold text-white">
-          Войти через Google
+          {t.account.signInWithGoogle}
         </button>
       </div>
     )
@@ -70,33 +71,35 @@ export function StatsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Статистика</h1>
+      <h1 className="text-2xl font-bold">{t.stats.title}</h1>
 
       <div className="grid grid-cols-3 gap-3">
-        <Tile label="серия, дней" value={String(visibleStreak(profile?.streak, today))} />
-        <Tile label="лучшая серия" value={String(profile?.streak?.best ?? 0)} />
-        <Tile label="верно" value={formatPercent(profile?.totals ? accuracyPercent(profile.totals) : null)} />
+        <Tile label={t.stats.streak} value={String(visibleStreak(profile?.streak, today))} />
+        <Tile label={t.stats.bestStreak} value={String(profile?.streak?.best ?? 0)} />
+        <Tile label={t.stats.accuracy} value={formatPercent(profile?.totals ? accuracyPercent(profile.totals) : null)} />
       </div>
 
-      {failed && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">Не удалось загрузить статистику.</p>}
-      {!loaded && !failed && <p className="text-slate-500">Загрузка…</p>}
+      {failed && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{t.stats.loadFailed}</p>}
+      {!loaded && !failed && <p className="text-slate-500">{t.stats.loading}</p>}
 
       {loaded && loaded.sessions.length === 0 && (
-        <p className="text-slate-600">Пока нет ни одной сессии — самое время начать.</p>
+        <p className="text-slate-600">{t.stats.noSessions}</p>
       )}
 
       {loaded && loaded.groups.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold text-slate-700">По группам</h2>
+          <h2 className="font-semibold text-slate-700">{t.stats.byGroup}</h2>
           <ul className="flex flex-col gap-2">
             {loaded.groups.map(({ id, stats }) => {
               const percent = accuracyPercent(stats)
               return (
                 <li key={id} className="rounded-xl bg-white px-4 py-3">
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium">{groupTitle(id)}</span>
+                    <span lang="el" className="font-medium">
+                      {groupTitle(id)}
+                    </span>
                     <span className="tabular-nums text-slate-600">
-                      {formatPercent(percent)} · {stats.correct + stats.wrong} отв.
+                      {formatPercent(percent)} · {t.stats.answers(stats.correct + stats.wrong)}
                     </span>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
@@ -111,7 +114,7 @@ export function StatsPage() {
 
       {loaded && hardestForms(loaded.groups, hardestFormsCount).length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold text-slate-700">Трудные формы</h2>
+          <h2 className="font-semibold text-slate-700">{t.stats.hardForms}</h2>
           <ul className="flex flex-col divide-y divide-slate-100 rounded-xl bg-white">
             {hardestForms(loaded.groups, hardestFormsCount).map((item) => (
               <li key={`${item.groupId}:${item.form}`} className="flex items-baseline justify-between px-4 py-2">
@@ -119,7 +122,7 @@ export function StatsPage() {
                   {item.form}
                 </span>
                 <span className="text-sm tabular-nums text-slate-500">
-                  ошибок {item.wrong} из {item.wrong + item.correct}
+                  {t.stats.mistakes(item.wrong, item.wrong + item.correct)}
                 </span>
               </li>
             ))}
@@ -129,18 +132,18 @@ export function StatsPage() {
 
       {loaded && loaded.sessions.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold text-slate-700">Последние сессии</h2>
+          <h2 className="font-semibold text-slate-700">{t.stats.recentSessions}</h2>
           <ul className="flex flex-col divide-y divide-slate-100 rounded-xl bg-white">
             {loaded.sessions.map((session) => (
               <li key={session.id} className="flex flex-col px-4 py-2">
                 <div className="flex justify-between">
-                  <span className="font-medium">{exerciseTitle(session.exercise)}</span>
+                  <span className="font-medium">{t.exercises[session.exercise]?.title ?? session.exercise}</span>
                   <span className="tabular-nums">
                     {session.correct} / {session.correct + session.wrong}
                   </span>
                 </div>
                 <span className="text-sm text-slate-500">
-                  {session.finishedAt?.toDate().toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' }) ?? 'только что'}
+                  {session.finishedAt?.toDate().toLocaleString(t.dateLocale, { dateStyle: 'short', timeStyle: 'short' }) ?? t.stats.justNow}
                   {' · '}
                   {session.groups.map(groupTitle).join(', ')}
                 </span>

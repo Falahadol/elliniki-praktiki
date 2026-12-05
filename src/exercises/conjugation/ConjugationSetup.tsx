@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useI18n } from '../../i18n/LocaleContext'
 import type { ConjugationContent } from '../../content/conjugation'
 import { SESSION_LENGTHS, type SessionLength } from './buildQueue'
 
@@ -19,13 +20,10 @@ function loadSetupChoice(content: ConjugationContent): SetupChoice {
   return { groupIds: content.groups.slice(0, 1).map((group) => group.id), length: SESSION_LENGTHS[0] }
 }
 
-function lengthLabel(length: SessionLength) {
-  return length === 'all' ? 'Все' : String(length)
-}
-
 type Props = { content: ConjugationContent; onStart: (choice: SetupChoice) => void }
 
 export function ConjugationSetup({ content, onStart }: Props) {
+  const { t } = useI18n()
   const [choice, setChoice] = useState(() => loadSetupChoice(content))
   const allSelected = choice.groupIds.length === content.groups.length
 
@@ -47,13 +45,13 @@ export function ConjugationSetup({ content, onStart }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">Спряжение глаголов</h1>
+      <h1 className="text-2xl font-bold">{t.exercises.conjugation.title}</h1>
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-slate-700">Группы глаголов</h2>
+          <h2 className="font-semibold text-slate-700">{t.setup.groups}</h2>
           <button type="button" onClick={toggleAll} className="text-sm font-medium text-blue-700">
-            {allSelected ? 'Снять все' : 'Выбрать все'}
+            {allSelected ? t.setup.clearAll : t.setup.selectAll}
           </button>
         </div>
         {content.groups.map((group) => (
@@ -67,14 +65,16 @@ export function ConjugationSetup({ content, onStart }: Props) {
               checked={choice.groupIds.includes(group.id)}
               onChange={() => toggleGroup(group.id)}
             />
-            <span className="flex-1 font-medium">{group.title}</span>
-            <span className="text-sm text-slate-500">{group.verbs.length} гл.</span>
+            <span lang="el" className="flex-1 font-medium">
+              {group.title}
+            </span>
+            <span className="text-sm text-slate-500">{t.setup.verbCount(group.verbs.length)}</span>
           </label>
         ))}
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold text-slate-700">Сколько вопросов</h2>
+        <h2 className="font-semibold text-slate-700">{t.setup.length}</h2>
         <div className="grid grid-cols-3 gap-2">
           {SESSION_LENGTHS.map((length) => (
             <button
@@ -85,7 +85,7 @@ export function ConjugationSetup({ content, onStart }: Props) {
                 choice.length === length ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white'
               }`}
             >
-              {lengthLabel(length)}
+              {length === 'all' ? t.setup.all : length}
             </button>
           ))}
         </div>
@@ -97,7 +97,7 @@ export function ConjugationSetup({ content, onStart }: Props) {
         onClick={start}
         className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white disabled:bg-slate-300"
       >
-        Начать
+        {t.setup.start}
       </button>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSpeech } from '../../audio/useSpeech'
+import { useI18n } from '../../i18n/LocaleContext'
 import { correctPersonIndexes, isCorrectAnswer, type Question } from './buildQueue'
 
 export type RoundAnswer = { question: Question; chosenIndex: number; correct: boolean }
@@ -23,6 +24,7 @@ function personButtonClass(index: number, answered: RoundAnswer | null, rightInd
 }
 
 export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Props) {
+  const { t } = useI18n()
   const [position, setPosition] = useState(0)
   const [answered, setAnswered] = useState<RoundAnswer | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
@@ -69,7 +71,7 @@ export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Pro
         </div>
         <span className="tabular-nums text-green-700">✓ {correctCount}</span>
         <button type="button" onClick={onFinish} className="font-medium text-slate-500 underline">
-          Закончить
+          {t.round.finish}
         </button>
       </div>
 
@@ -82,7 +84,7 @@ export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Pro
             <button
               type="button"
               onClick={() => speak(question.form)}
-              aria-label="Прослушать"
+              aria-label={t.round.listen}
               className="rounded-full border border-slate-200 px-4 py-2 text-lg"
             >
               🔊
@@ -93,10 +95,10 @@ export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Pro
             onClick={() => setShowTranslation((shown) => !shown)}
             className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium"
           >
-            Перевод
+            {t.round.translation}
           </button>
         </div>
-        <div className="min-h-6 text-slate-600">{showTranslation && question.verb.translation}</div>
+        <div lang="ru" className="min-h-6 text-slate-600">{showTranslation && question.verb.translation}</div>
       </div>
 
       <div className="grid grid-flow-col grid-cols-2 gap-3" style={{ gridTemplateRows: `repeat(${half}, minmax(0, 1fr))` }}>
@@ -116,7 +118,7 @@ export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Pro
 
       {answered && !answered.correct && (
         <button type="button" onClick={next} className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white">
-          {isLast ? 'Итоги' : 'Дальше'}
+          {isLast ? t.round.results : t.round.next}
         </button>
       )}
     </div>

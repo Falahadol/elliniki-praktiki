@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Греческий: упражнения',
-        short_name: 'Греческий',
-        lang: 'ru',
+        name: 'Ελληνική Πρακτική',
+        short_name: 'Πρακτική',
+        lang: 'el',
         display: 'standalone',
         start_url: '/',
         theme_color: '#1d4ed8',
