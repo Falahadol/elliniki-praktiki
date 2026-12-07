@@ -9,11 +9,15 @@ import {
   type Question,
 } from './pickQuestion'
 
+function forms(...greek: string[]) {
+  return greek.map((el) => ({ el, ru: `ru ${el}` }))
+}
+
 const content: ConjugationContent = {
   persons: ['1', '2', '3'],
   groups: [
-    { id: 'A', title: 'A', verbs: [{ forms: ['a1', 'a2', 'a3'], translation: 'a' }] },
-    { id: 'B', title: 'B', verbs: [{ forms: ['b1', 'b2', 'b2'], translation: 'b' }] },
+    { id: 'A', title: 'A', verbs: [{ forms: forms('a1', 'a2', 'a3'), translation: 'a' }] },
+    { id: 'B', title: 'B', verbs: [{ forms: forms('b1', 'b2', 'b2'), translation: 'b' }] },
   ],
 }
 

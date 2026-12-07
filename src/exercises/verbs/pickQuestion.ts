@@ -15,7 +15,7 @@ function allQuestions(content: ConjugationContent, groupIds: readonly string[]):
     .filter((group) => groupIds.includes(group.id))
     .flatMap((group) =>
       group.verbs.flatMap((verb) =>
-        verb.forms.map((form, personIndex) => ({ groupId: group.id, verb, personIndex, form })),
+        verb.forms.map((form, personIndex) => ({ groupId: group.id, verb, personIndex, form: form.el })),
       ),
     )
 }
@@ -73,9 +73,9 @@ export function pickQuestion(
 }
 
 export function correctPersonIndexes(question: Question): number[] {
-  return question.verb.forms.flatMap((form, index) => (form === question.form ? [index] : []))
+  return question.verb.forms.flatMap((form, index) => (form.el === question.form ? [index] : []))
 }
 
 export function isCorrectAnswer(question: Question, chosenIndex: number): boolean {
-  return question.verb.forms[chosenIndex] === question.form
+  return question.verb.forms[chosenIndex]?.el === question.form
 }

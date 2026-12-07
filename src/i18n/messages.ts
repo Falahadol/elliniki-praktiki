@@ -10,6 +10,7 @@ const ru = {
   home: { title: 'Упражнения' },
   exercises: {
     conjugation: { title: 'Спряжение глаголов', description: 'Отнеси форму глагола к нужному лицу' },
+    writing: { title: 'Напиши глагол', description: 'Напиши по-гречески глагол из русской фразы' },
   } as Record<string, { title: string; description: string }>,
   setup: {
     groups: 'Группы глаголов',
@@ -23,6 +24,13 @@ const ru = {
     start: 'Начать',
   },
   round: { finish: 'Закончить', listen: 'Прослушать', translation: 'Перевод', next: 'Дальше', results: 'Итоги', timeUp: 'Время вышло' },
+  writing: {
+    answerLabel: 'Ответ по-гречески',
+    check: 'Проверить',
+    correct: 'Верно!',
+    withAccent: 'Верно, но с ударением:',
+    rightAnswer: 'Правильный ответ:',
+  },
   summary: {
     score: (correct: number, total: number) => `верно ${correct} из ${total}`,
     save: {
@@ -35,6 +43,7 @@ const ru = {
     signIn: 'Войти',
     mistakes: 'Ошибки',
     youChose: 'вы выбрали',
+    youWrote: 'вы написали',
     otherGroups: 'Другие группы',
     again: 'Ещё раз',
   },
@@ -67,6 +76,7 @@ const el: Messages = {
   home: { title: 'Ασκήσεις' },
   exercises: {
     conjugation: { title: 'Κλίση ρημάτων', description: 'Αντιστοιχίστε τον τύπο του ρήματος στο σωστό πρόσωπο' },
+    writing: { title: 'Γράψε το ρήμα', description: 'Γράψτε στα ελληνικά το ρήμα της ρωσικής φράσης' },
   },
   setup: {
     groups: 'Ομάδες ρημάτων',
@@ -80,6 +90,13 @@ const el: Messages = {
     start: 'Έναρξη',
   },
   round: { finish: 'Τέλος', listen: 'Ακρόαση', translation: 'Μετάφραση', next: 'Επόμενο', results: 'Αποτελέσματα', timeUp: 'Ο χρόνος τελείωσε' },
+  writing: {
+    answerLabel: 'Απάντηση στα ελληνικά',
+    check: 'Έλεγχος',
+    correct: 'Σωστά!',
+    withAccent: 'Σωστά, αλλά με τόνο:',
+    rightAnswer: 'Η σωστή απάντηση:',
+  },
   summary: {
     score: (correct, total) => `σωστά ${correct} από ${total}`,
     save: {
@@ -92,6 +109,7 @@ const el: Messages = {
     signIn: 'Σύνδεση',
     mistakes: 'Λάθη',
     youChose: 'επιλέξατε',
+    youWrote: 'γράψατε',
     otherGroups: 'Άλλες ομάδες',
     again: 'Ξανά',
   },

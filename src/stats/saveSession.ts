@@ -1,5 +1,6 @@
 import { collection, doc, increment, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase'
+import { groupStatsDocId } from './groupStatsId'
 import type { AnswerRecord, UserProfile } from './model'
 import { advanceStreak, localDay } from './streak'
 
@@ -58,7 +59,7 @@ export function saveSession({ uid, displayName, profile, exercise, groups, answe
       [...countByForm(groupAnswers)].map(([form, count]) => [form, { c: increment(count.c), w: increment(count.w) }]),
     )
     batch.set(
-      doc(userRef, 'groupStats', groupId),
+      doc(userRef, 'groupStats', groupStatsDocId(exercise, groupId)),
       { correct: increment(groupCorrect), wrong: increment(groupAnswers.length - groupCorrect), forms },
       { merge: true },
     )

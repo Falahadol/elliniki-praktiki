@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { conjugation } from '../content/conjugation'
 import { db } from '../firebase'
+import { exercises } from '../exercises/registry'
 import { useI18n } from '../i18n/LocaleContext'
+import { parseGroupStatsDocId } from './groupStatsId'
 import type { GroupStats, SessionRecord } from './model'
 import { localDay, visibleStreak } from './streak'
 import { accuracyPercent, hardestForms } from './summarize'
@@ -11,8 +13,10 @@ import { accuracyPercent, hardestForms } from './summarize'
 const recentSessionsCount = 10
 const hardestFormsCount = 10
 
+type GroupEntry = { exercise: string; id: string; stats: GroupStats }
+
 type Loaded = {
-  groups: { id: string; stats: GroupStats }[]
+  groups: GroupEntry[]
   sessions: (SessionRecord & { id: string })[]
 }
 
@@ -33,6 +37,62 @@ function Tile({ label, value }: { label: string; value: string }) {
   )
 }
 
+function exerciseOrder(groups: GroupEntry[]) {
+  const known = exercises.map((exercise) => exercise.id)
+  const present = new Set(groups.map((group) => group.exercise))
+  return [...known.filter((id) => present.has(id)), ...[...present].filter((id) => !known.includes(id))]
+}
+
+function ExerciseStats({ title, groups }: { title: string; groups: GroupEntry[] }) {
+  const { t } = useI18n()
+  const hardest = hardestForms(groups, hardestFormsCount)
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <div className="flex flex-col gap-2">
+        <h3 className="font-semibold text-slate-700">{t.stats.byGroup}</h3>
+        <ul className="flex flex-col gap-2">
+          {groups.map(({ id, stats }) => {
+            const percent = accuracyPercent(stats)
+            return (
+              <li key={id} className="rounded-xl bg-white px-4 py-3">
+                <div className="flex justify-between text-sm">
+                  <span lang="el" className="font-medium">
+                    {groupTitle(id)}
+                  </span>
+                  <span className="tabular-nums text-slate-600">
+                    {formatPercent(percent)} · {t.stats.answers(stats.correct + stats.wrong)}
+                  </span>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full bg-green-600" style={{ width: `${percent ?? 0}%` }} />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+      {hardest.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <h3 className="font-semibold text-slate-700">{t.stats.hardForms}</h3>
+          <ul className="flex flex-col divide-y divide-slate-100 rounded-xl bg-white">
+            {hardest.map((item) => (
+              <li key={`${item.groupId}:${item.form}`} className="flex items-baseline justify-between px-4 py-2">
+                <span lang="el" className="font-medium">
+                  {item.form}
+                </span>
+                <span className="text-sm tabular-nums text-slate-500">
+                  {t.stats.mistakes(item.wrong, item.wrong + item.correct)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function StatsPage() {
   const { user, profile, ready, signIn } = useAuth()
   const { t } = useI18n()
@@ -49,7 +109,10 @@ export function StatsPage() {
     ]).then(
       ([groupDocs, sessionDocs]) =>
         setLoaded({
-          groups: groupDocs.docs.map((item) => ({ id: item.id, stats: item.data() as GroupStats })),
+          groups: groupDocs.docs.map((item) => {
+            const { exercise, groupId } = parseGroupStatsDocId(item.id)
+            return { exercise, id: groupId, stats: item.data() as GroupStats }
+          }),
           sessions: sessionDocs.docs.map((item) => ({ id: item.id, ...(item.data() as SessionRecord) })),
         }),
       () => setFailed(true),
@@ -86,49 +149,14 @@ export function StatsPage() {
         <p className="text-slate-600">{t.stats.noSessions}</p>
       )}
 
-      {loaded && loaded.groups.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="font-semibold text-slate-700">{t.stats.byGroup}</h2>
-          <ul className="flex flex-col gap-2">
-            {loaded.groups.map(({ id, stats }) => {
-              const percent = accuracyPercent(stats)
-              return (
-                <li key={id} className="rounded-xl bg-white px-4 py-3">
-                  <div className="flex justify-between text-sm">
-                    <span lang="el" className="font-medium">
-                      {groupTitle(id)}
-                    </span>
-                    <span className="tabular-nums text-slate-600">
-                      {formatPercent(percent)} · {t.stats.answers(stats.correct + stats.wrong)}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
-                    <div className="h-full bg-green-600" style={{ width: `${percent ?? 0}%` }} />
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-
-      {loaded && hardestForms(loaded.groups, hardestFormsCount).length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="font-semibold text-slate-700">{t.stats.hardForms}</h2>
-          <ul className="flex flex-col divide-y divide-slate-100 rounded-xl bg-white">
-            {hardestForms(loaded.groups, hardestFormsCount).map((item) => (
-              <li key={`${item.groupId}:${item.form}`} className="flex items-baseline justify-between px-4 py-2">
-                <span lang="el" className="font-medium">
-                  {item.form}
-                </span>
-                <span className="text-sm tabular-nums text-slate-500">
-                  {t.stats.mistakes(item.wrong, item.wrong + item.correct)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {loaded &&
+        exerciseOrder(loaded.groups).map((exercise) => (
+          <ExerciseStats
+            key={exercise}
+            title={t.exercises[exercise]?.title ?? exercise}
+            groups={loaded.groups.filter((group) => group.exercise === exercise)}
+          />
+        ))}
 
       {loaded && loaded.sessions.length > 0 && (
         <section className="flex flex-col gap-2">

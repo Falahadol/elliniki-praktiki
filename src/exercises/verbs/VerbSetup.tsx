@@ -6,15 +6,17 @@ import { SESSION_LENGTHS, timedSessionMinutes, type SessionLength } from './pick
 
 export type SetupChoice = { groupIds: string[]; length: SessionLength }
 
-const storageKey = 'conjugation.setup'
-
 function lengthLabel(length: SessionLength, t: Messages) {
   if (length === 'timed') return t.setup.minutes(timedSessionMinutes)
   if (length === 'all') return t.setup.all
   return t.setup.words(length)
 }
 
-function loadSetupChoice(content: ConjugationContent): SetupChoice {
+function setupStorageKey(exerciseId: string) {
+  return `${exerciseId}.setup`
+}
+
+function loadSetupChoice(storageKey: string, content: ConjugationContent): SetupChoice {
   const knownIds = new Set(content.groups.map((group) => group.id))
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as SetupChoice | null
@@ -27,11 +29,12 @@ function loadSetupChoice(content: ConjugationContent): SetupChoice {
   return { groupIds: content.groups.slice(0, 1).map((group) => group.id), length: SESSION_LENGTHS[0] }
 }
 
-type Props = { content: ConjugationContent; onStart: (choice: SetupChoice) => void }
+type Props = { exerciseId: string; content: ConjugationContent; onStart: (choice: SetupChoice) => void }
 
-export function ConjugationSetup({ content, onStart }: Props) {
+export function VerbSetup({ exerciseId, content, onStart }: Props) {
   const { t } = useI18n()
-  const [choice, setChoice] = useState(() => loadSetupChoice(content))
+  const storageKey = setupStorageKey(exerciseId)
+  const [choice, setChoice] = useState(() => loadSetupChoice(storageKey, content))
   const allSelected = choice.groupIds.length === content.groups.length
 
   const toggleGroup = (id: string) =>
@@ -52,7 +55,7 @@ export function ConjugationSetup({ content, onStart }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t.exercises.conjugation.title}</h1>
+      <h1 className="text-2xl font-bold">{t.exercises[exerciseId]?.title ?? exerciseId}</h1>
 
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between">
