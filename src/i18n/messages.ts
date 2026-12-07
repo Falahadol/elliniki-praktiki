@@ -1,3 +1,6 @@
+const ruPlural = new Intl.PluralRules('ru-RU')
+const ruWords: Record<string, string> = { one: 'слово', few: 'слова', many: 'слов', other: 'слова' }
+
 const ru = {
   dateLocale: 'ru-RU',
   switchTo: 'ΕΛ',
@@ -13,11 +16,13 @@ const ru = {
     selectAll: 'Выбрать все',
     clearAll: 'Снять все',
     verbCount: (count: number) => `${count} гл.`,
-    length: 'Сколько вопросов',
+    length: 'Длительность',
+    minutes: (count: number) => `${count} мин`,
+    words: (count: number) => `${count} ${ruWords[ruPlural.select(count)]}`,
     all: 'Все',
     start: 'Начать',
   },
-  round: { finish: 'Закончить', listen: 'Прослушать', translation: 'Перевод', next: 'Дальше', results: 'Итоги' },
+  round: { finish: 'Закончить', listen: 'Прослушать', translation: 'Перевод', next: 'Дальше', results: 'Итоги', timeUp: 'Время вышло' },
   summary: {
     score: (correct: number, total: number) => `верно ${correct} из ${total}`,
     save: {
@@ -68,11 +73,13 @@ const el: Messages = {
     selectAll: 'Επιλογή όλων',
     clearAll: 'Καμία επιλογή',
     verbCount: (count) => `${count} ρήμ.`,
-    length: 'Πόσες ερωτήσεις',
+    length: 'Διάρκεια',
+    minutes: (count) => `${count} λεπτά`,
+    words: (count) => `${count} ${count === 1 ? 'λέξη' : 'λέξεις'}`,
     all: 'Όλες',
     start: 'Έναρξη',
   },
-  round: { finish: 'Τέλος', listen: 'Ακρόαση', translation: 'Μετάφραση', next: 'Επόμενο', results: 'Αποτελέσματα' },
+  round: { finish: 'Τέλος', listen: 'Ακρόαση', translation: 'Μετάφραση', next: 'Επόμενο', results: 'Αποτελέσματα', timeUp: 'Ο χρόνος τελείωσε' },
   summary: {
     score: (correct, total) => `σωστά ${correct} από ${total}`,
     save: {

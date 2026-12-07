@@ -1,11 +1,18 @@
 import { useState } from 'react'
 import { useI18n } from '../../i18n/LocaleContext'
+import type { Messages } from '../../i18n/messages'
 import type { ConjugationContent } from '../../content/conjugation'
-import { SESSION_LENGTHS, type SessionLength } from './buildQueue'
+import { SESSION_LENGTHS, timedSessionMinutes, type SessionLength } from './pickQuestion'
 
 export type SetupChoice = { groupIds: string[]; length: SessionLength }
 
 const storageKey = 'conjugation.setup'
+
+function lengthLabel(length: SessionLength, t: Messages) {
+  if (length === 'timed') return t.setup.minutes(timedSessionMinutes)
+  if (length === 'all') return t.setup.all
+  return t.setup.words(length)
+}
 
 function loadSetupChoice(content: ConjugationContent): SetupChoice {
   const knownIds = new Set(content.groups.map((group) => group.id))
@@ -85,7 +92,7 @@ export function ConjugationSetup({ content, onStart }: Props) {
                 choice.length === length ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white'
               }`}
             >
-              {length === 'all' ? t.setup.all : length}
+              {lengthLabel(length, t)}
             </button>
           ))}
         </div>

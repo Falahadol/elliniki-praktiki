@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { conjugation } from '../../content/conjugation'
 import { saveSession } from '../../stats/saveSession'
-import { buildQueue, type Question } from './buildQueue'
+import { pickQuestion, roundLimit, type RoundLimit } from './pickQuestion'
 import { ConjugationRound, type RoundAnswer } from './ConjugationRound'
 import { ConjugationSetup, type SetupChoice } from './ConjugationSetup'
 import { ConjugationSummary, type SaveState } from './ConjugationSummary'
@@ -11,7 +11,7 @@ const exerciseId = 'conjugation'
 
 type Phase =
   | { name: 'setup' }
-  | { name: 'round'; choice: SetupChoice; questions: Question[]; attempt: number }
+  | { name: 'round'; choice: SetupChoice; limit: RoundLimit; attempt: number }
   | { name: 'summary'; choice: SetupChoice; answers: RoundAnswer[] }
 
 export function ConjugationPage() {
@@ -43,7 +43,7 @@ export function ConjugationPage() {
     setPhase((current) => ({
       name: 'round',
       choice,
-      questions: buildQueue(conjugation, choice.groupIds, choice.length),
+      limit: roundLimit(conjugation, choice.groupIds, choice.length),
       attempt: current.name === 'round' ? current.attempt + 1 : 0,
     }))
   }
@@ -87,7 +87,8 @@ export function ConjugationPage() {
     return (
       <ConjugationRound
         key={phase.attempt}
-        questions={phase.questions}
+        limit={phase.limit}
+        pick={(asked) => pickQuestion(conjugation, phase.choice.groupIds, asked)}
         persons={conjugation.persons}
         onAnswer={(answer) => answersRef.current.push(answer)}
         onFinish={() => finish(phase.choice)}

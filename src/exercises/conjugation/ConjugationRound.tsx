@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSpeech } from '../../audio/useSpeech'
 import { useI18n } from '../../i18n/LocaleContext'
-import { correctPersonIndexes, isCorrectAnswer, type Question } from './buildQueue'
+import { correctPersonIndexes, isCorrectAnswer, type Question, type RoundLimit } from './pickQuestion'
 
 export type RoundAnswer = { question: Question; chosenIndex: number; correct: boolean }
 
 const greekSpeechLang = 'el-GR'
 const delayAfterCorrectAnswerMs = 800
+const clockTickMs = 250
+const msPerSecond = 1000
+const secondsPerMinute = 60
 
 type Props = {
-  questions: Question[]
+  limit: RoundLimit
+  pick: (asked: readonly Question[]) => Question
   persons: string[]
   onAnswer: (answer: RoundAnswer) => void
   onFinish: () => void
@@ -23,30 +27,48 @@ function personButtonClass(index: number, answered: RoundAnswer | null, rightInd
   return `${base} border-slate-200 bg-white text-slate-400`
 }
 
-export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Props) {
+function formatClock(ms: number) {
+  const totalSeconds = Math.ceil(ms / msPerSecond)
+  const seconds = totalSeconds % secondsPerMinute
+  return `${Math.floor(totalSeconds / secondsPerMinute)}:${String(seconds).padStart(2, '0')}`
+}
+
+export function ConjugationRound({ limit, pick, persons, onAnswer, onFinish }: Props) {
   const { t } = useI18n()
-  const [position, setPosition] = useState(0)
+  const [asked, setAsked] = useState<Question[]>(() => [pick([])])
   const [answered, setAnswered] = useState<RoundAnswer | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [showTranslation, setShowTranslation] = useState(false)
+  const [startedAt] = useState(() => Date.now())
+  const [now, setNow] = useState(startedAt)
   const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { canSpeak, speak } = useSpeech(greekSpeechLang)
 
-  const question = questions[position]
+  const question = asked[asked.length - 1]
   const rightIndexes = correctPersonIndexes(question)
-  const isLast = position === questions.length - 1
+  const endsAt = limit.kind === 'time' ? startedAt + limit.durationMs : null
+  const timeIsUp = endsAt !== null && now >= endsAt
+  const isLast = limit.kind === 'questions' ? asked.length >= limit.count : timeIsUp
+  const progress = limit.kind === 'questions' ? (asked.length - 1) / limit.count : (now - startedAt) / limit.durationMs
+
+  useEffect(() => {
+    if (endsAt === null) return
+    const timer = setInterval(() => setNow(Date.now()), clockTickMs)
+    return () => clearInterval(timer)
+  }, [endsAt])
+
+  useEffect(() => () => clearTimeout(advanceTimer.current), [])
 
   const next = () => {
-    if (isLast) {
+    const hasMore = limit.kind === 'questions' ? asked.length < limit.count : Date.now() < endsAt!
+    if (!hasMore) {
       onFinish()
       return
     }
-    setPosition((current) => current + 1)
+    setAsked((current) => [...current, pick(current)])
     setAnswered(null)
     setShowTranslation(false)
   }
-
-  useEffect(() => () => clearTimeout(advanceTimer.current), [])
 
   const choose = (chosenIndex: number) => {
     if (answered) return
@@ -63,11 +85,18 @@ export function ConjugationRound({ questions, persons, onAnswer, onFinish }: Pro
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-3 text-sm text-slate-600">
-        <span className="tabular-nums">
-          {position + 1} / {questions.length}
-        </span>
+        {limit.kind === 'questions' && (
+          <span className="tabular-nums">
+            {asked.length} / {limit.count}
+          </span>
+        )}
+        {endsAt !== null && (
+          <span className={`tabular-nums ${timeIsUp ? 'font-semibold text-red-700' : ''}`}>
+            {timeIsUp ? t.round.timeUp : formatClock(endsAt - now)}
+          </span>
+        )}
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full bg-blue-700" style={{ width: `${(position / questions.length) * 100}%` }} />
+          <div className="h-full bg-blue-700" style={{ width: `${Math.min(progress, 1) * 100}%` }} />
         </div>
         <span className="tabular-nums text-green-700">✓ {correctCount}</span>
         <button type="button" onClick={onFinish} className="font-medium text-slate-500 underline">
