@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conjugation, fillSentence, findConjugationProblems, sentenceFor, splitAtVerb, type Verb } from './conjugation'
+import { conjugation, fillSentence, findConjugationProblems, sentenceFor, spellings, splitAtVerb, type Verb } from './conjugation'
 
 const sentence = { el: '{verb} τώρα.', ru: '{verb} сейчас.' }
 
@@ -41,6 +41,21 @@ describe('findConjugationProblems', () => {
       ],
     })
     expect(problems, problems.join('\n')).toHaveLength(2)
+  })
+})
+
+describe('variants', () => {
+  it('reports empty and repeated variants', () => {
+    const problems = findConjugationProblems({
+      persons: ['a', 'b'],
+      groups: [{ id: 'X', title: 'X', verbs: [verb([{ el: 'one', ru: 'r', variants: [''] }, { el: 'two', ru: 'r', variants: ['two'] }])] }],
+    })
+    expect(problems, problems.join('\n')).toHaveLength(2)
+  })
+
+  it('lists the main form first', () => {
+    expect(spellings({ el: 'αγαπάνε', variants: ['αγαπούν'], ru: 'r' })).toEqual(['αγαπάνε', 'αγαπούν'])
+    expect(spellings({ el: 'αγαπάς', ru: 'r' })).toEqual(['αγαπάς'])
   })
 })
 

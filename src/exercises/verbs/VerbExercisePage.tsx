@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from 're
 import { useAuth } from '../../auth/AuthContext'
 import { conjugation } from '../../content/conjugation'
 import { saveSession } from '../../stats/saveSession'
-import { pickQuestion, roundLimit, type Question, type RoundLimit } from './pickQuestion'
+import { mainForm, pickQuestion, roundLimit, type Question, type RoundLimit } from './pickQuestion'
 import { SessionSummary, type SaveState } from './SessionSummary'
 import { VerbSetup, type SetupChoice } from './VerbSetup'
 
@@ -43,7 +43,7 @@ export function VerbExercisePage<Answer extends VerbAnswer>({ exerciseId, Round,
         profile,
         exercise: exerciseId,
         groups: choice.groupIds,
-        answers: answers.map(({ question, correct }) => ({ groupId: question.groupId, form: question.form, correct })),
+        answers: answers.map(({ question, correct }) => ({ groupId: question.groupId, form: mainForm(question), correct })),
       })
     },
     [user, profile, exerciseId],

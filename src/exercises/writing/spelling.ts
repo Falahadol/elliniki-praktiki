@@ -31,3 +31,18 @@ export function checkSpelling(typed: string, expected: string): Spelling {
   if (matchingLetters(typed, expected).every(Boolean)) return 'withoutAccents'
   return 'wrong'
 }
+
+export type SpellingMatch = { spelling: Spelling; target: string }
+
+const spellingRank: Record<Spelling, number> = { exact: 0, withoutAccents: 1, wrong: 2 }
+
+export function sameLengthSpellings(expected: string, all: readonly string[]): string[] {
+  const length = letters(expected).length
+  return [expected, ...all.filter((spelling) => spelling !== expected && letters(spelling).length === length)]
+}
+
+export function bestSpelling(typed: string, candidates: readonly string[]): SpellingMatch {
+  return candidates
+    .map((target) => ({ spelling: checkSpelling(typed, target), target }))
+    .reduce((best, match) => (spellingRank[match.spelling] < spellingRank[best.spelling] ? match : best))
+}

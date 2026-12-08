@@ -1,4 +1,4 @@
-import type { ConjugationContent, Verb } from '../../content/conjugation'
+import { spellings, type ConjugationContent, type Verb } from '../../content/conjugation'
 
 export type Question = { groupId: string; verb: Verb; personIndex: number; form: string }
 
@@ -69,13 +69,19 @@ export function pickQuestion(
     ]
     if (!best || compareScores(score, best.score) < 0) best = { question, score }
   }
-  return best!.question
+  const options = spellings(best!.question.verb.forms[best!.question.personIndex])
+  return { ...best!.question, form: options[Math.floor(random() * options.length)] }
+}
+
+export function mainForm(question: Question): string {
+  return question.verb.forms[question.personIndex].el
 }
 
 export function correctPersonIndexes(question: Question): number[] {
-  return question.verb.forms.flatMap((form, index) => (form.el === question.form ? [index] : []))
+  return question.verb.forms.flatMap((form, index) => (spellings(form).includes(question.form) ? [index] : []))
 }
 
 export function isCorrectAnswer(question: Question, chosenIndex: number): boolean {
-  return question.verb.forms[chosenIndex]?.el === question.form
+  const form = question.verb.forms[chosenIndex]
+  return form !== undefined && spellings(form).includes(question.form)
 }

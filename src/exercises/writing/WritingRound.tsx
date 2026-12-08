@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useSpeech } from '../../audio/useSpeech'
-import { fillSentence, sentenceFor } from '../../content/conjugation'
+import { fillSentence, sentenceFor, spellings } from '../../content/conjugation'
 import { useI18n } from '../../i18n/LocaleContext'
 import type { Question } from '../verbs/pickQuestion'
 import { RoundHeader } from '../verbs/RoundHeader'
@@ -8,9 +8,9 @@ import { useRoundProgress } from '../verbs/useRoundProgress'
 import type { RoundProps } from '../verbs/VerbExercisePage'
 import { LetterCells } from './LetterCells'
 import { SentenceLine } from './SentenceLine'
-import { checkSpelling, letters, matchingLetters, type Spelling } from './spelling'
+import { bestSpelling, letters, matchingLetters, sameLengthSpellings, type Spelling } from './spelling'
 
-export type WritingAnswer = { question: Question; typed: string; spelling: Spelling; correct: boolean }
+export type WritingAnswer = { question: Question; typed: string; spelling: Spelling; target: string; correct: boolean }
 
 const greekSpeechLang = 'el-GR'
 const delayAfterExactAnswerMs = 800
@@ -38,7 +38,8 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
 
   const { question, isLast } = progress
   const expected = question.form
-  const phrase = question.verb.forms[question.personIndex].ru
+  const form = question.verb.forms[question.personIndex]
+  const phrase = form.ru
   const sentence = sentenceFor(question.verb, question.personIndex)
   const complete = letters(typed).length === letters(expected).length
 
@@ -60,8 +61,8 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
 
   const check = () => {
     if (answered || !complete) return
-    const spelling = checkSpelling(typed, expected)
-    const answer = { question, typed, spelling, correct: spelling !== 'wrong' }
+    const { spelling, target } = bestSpelling(typed, sameLengthSpellings(expected, spellings(form)))
+    const answer = { question, typed, spelling, target, correct: spelling !== 'wrong' }
     setAnswered(answer)
     onAnswer(answer)
     if (!answer.correct) return
@@ -85,7 +86,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
             <SentenceLine
               template={sentence.el}
               templateLang="el"
-              verb={expected}
+              verb={answered.target}
               verbLang="el"
               verbClass={`font-bold ${verdictClass[answered.spelling]}`}
             />
@@ -106,7 +107,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
             <button
               type="button"
               onPointerDown={keepInputFocused}
-              onClick={() => speak(fillSentence(sentence.el, expected))}
+              onClick={() => speak(fillSentence(sentence.el, answered.target))}
               aria-label={t.round.listen}
               className="rounded-full border border-slate-200 px-4 py-2 text-lg"
             >
@@ -124,7 +125,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
             <span className={`font-medium ${verdictClass[answered.spelling]}`}>{verdict}</span>
             {answered.spelling !== 'exact' && (
               <span lang="el" className="text-lg font-semibold">
-                {expected}
+                {answered.target}
               </span>
             )}
           </div>
@@ -134,7 +135,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
       <LetterCells
         expected={expected}
         value={answered ? answered.typed : typed}
-        marks={answered && (answered.correct ? letters(expected).map(() => true) : matchingLetters(answered.typed, expected))}
+        marks={answered && (answered.correct ? letters(answered.target).map(() => true) : matchingLetters(answered.typed, answered.target))}
         label={t.writing.answerLabel}
         inputRef={inputRef}
         onChange={setTyped}

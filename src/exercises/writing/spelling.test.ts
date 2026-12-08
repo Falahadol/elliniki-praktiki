@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkSpelling, letters, matchingLetters } from './spelling'
+import { bestSpelling, checkSpelling, letters, matchingLetters, sameLengthSpellings } from './spelling'
 
 describe('letters', () => {
   it('counts an accented letter as one cell, whatever the input normalization', () => {
@@ -41,5 +41,21 @@ describe('checkSpelling', () => {
 describe('matchingLetters', () => {
   it('marks each expected letter, ignoring accents', () => {
     expect(matchingLetters('γραφω', 'γράφει')).toEqual([true, true, true, true, false, false])
+  })
+})
+
+describe('spelling variants', () => {
+  const all = ['αγαπάνε', 'αγαπούν', 'αγαπάν']
+
+  it('accepts only variants as long as the shown one, shown one first', () => {
+    expect(sameLengthSpellings('αγαπούν', all)).toEqual(['αγαπούν', 'αγαπάνε'])
+    expect(sameLengthSpellings('αγαπάν', all)).toEqual(['αγαπάν'])
+  })
+
+  it('matches the variant that was typed', () => {
+    const candidates = sameLengthSpellings('αγαπάνε', all)
+    expect(bestSpelling('αγαπούν', candidates)).toEqual({ spelling: 'exact', target: 'αγαπούν' })
+    expect(bestSpelling('αγαπουν', candidates)).toEqual({ spelling: 'withoutAccents', target: 'αγαπούν' })
+    expect(bestSpelling('αγαπάνα', candidates)).toEqual({ spelling: 'wrong', target: 'αγαπάνε' })
   })
 })

@@ -3,6 +3,7 @@ import { conjugation, type ConjugationContent } from '../../content/conjugation'
 import {
   correctPersonIndexes,
   isCorrectAnswer,
+  mainForm,
   pickQuestion,
   roundLimit,
   timedSessionMinutes,
@@ -120,6 +121,8 @@ describe('roundLimit', () => {
   })
 })
 
+const withVariants = { forms: [...forms('c1', 'c2'), { el: 'c3', variants: ['c3a', 'c3b'], ru: 'ru c3' }], translation: 'c' }
+
 describe('answer check', () => {
   it('accepts every person that has the same form', () => {
     const question = ask(content, ['B'], 3).find((q) => q.form === 'b2')!
@@ -127,5 +130,26 @@ describe('answer check', () => {
     expect(isCorrectAnswer(question, 1)).toBe(true)
     expect(isCorrectAnswer(question, 2)).toBe(true)
     expect(isCorrectAnswer(question, 0)).toBe(false)
+  })
+
+  it('accepts any spelling of the form', () => {
+    const question: Question = { groupId: 'V', verb: withVariants, personIndex: 2, form: 'c3' }
+    expect(correctPersonIndexes(question)).toEqual([2])
+    expect(isCorrectAnswer(question, 2)).toBe(true)
+    expect(isCorrectAnswer(question, 1)).toBe(false)
+  })
+})
+
+describe('spelling variants', () => {
+  const source: ConjugationContent = { persons: ['1', '2', '3'], groups: [{ id: 'V', title: 'V', verbs: [withVariants] }] }
+
+  it('shows a random spelling and counts it under the main form', () => {
+    const shown = new Set<string>()
+    for (let run = 0; run < runsPerCase; run++) {
+      const question = ask(source, ['V'], 3).find((q) => q.personIndex === 2)!
+      shown.add(question.form)
+      expect(mainForm(question)).toBe('c3')
+    }
+    expect([...shown].sort()).toEqual(['c3', 'c3a', 'c3b'])
   })
 })

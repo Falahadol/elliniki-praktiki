@@ -1,7 +1,7 @@
 import data from './conjugation.json'
 
 export type Sentence = { el: string; ru: string }
-export type VerbForm = { el: string; ru: string; sentence?: Sentence }
+export type VerbForm = { el: string; variants?: string[]; ru: string; sentence?: Sentence }
 export type Verb = { forms: VerbForm[]; sentence?: Sentence; translation: string }
 export type VerbGroup = { id: string; title: string; verbs: Verb[] }
 export type ConjugationContent = { persons: string[]; groups: VerbGroup[] }
@@ -10,6 +10,10 @@ export const conjugation: ConjugationContent = data
 
 const groupIdPattern = /^[A-Za-z0-9_-]+$/
 export const verbPlaceholder = '{verb}'
+
+export function spellings(form: VerbForm): string[] {
+  return [form.el, ...(form.variants ?? [])]
+}
 
 export function sentenceFor(verb: Verb, personIndex: number): Sentence {
   const sentence = verb.forms[personIndex].sentence ?? verb.sentence
@@ -56,6 +60,11 @@ export function findConjugationProblems(content: ConjugationContent): string[] {
         problems.push(`${where}: форм ${verb.forms.length}, нужно ${content.persons.length}`)
       }
       if (verb.forms.some((form) => !form.el?.trim())) problems.push(`${where}: пустая форма el`)
+      verb.forms.forEach((form) => {
+        const all = spellings(form)
+        if (form.variants?.some((variant) => !variant?.trim())) problems.push(`${where}, ${form.el}: пустой вариант в variants`)
+        if (new Set(all).size !== all.length) problems.push(`${where}, ${form.el}: вариант повторяется`)
+      })
       if (verb.forms.some((form) => !form.ru?.trim())) problems.push(`${where}: пустая фраза ru`)
       if (!verb.translation?.trim()) problems.push(`${where}: нет translation`)
       if (verb.sentence && sentenceProblem(verb.sentence)) problems.push(`${where}: ${sentenceProblem(verb.sentence)}`)
