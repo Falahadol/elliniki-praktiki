@@ -26,6 +26,7 @@ const ru = {
   round: { finish: 'Закончить', listen: 'Прослушать', translation: 'Перевод', next: 'Дальше', results: 'Итоги', timeUp: 'Время вышло' },
   writing: {
     answerLabel: 'Ответ по-гречески',
+    hint: 'Подсказка',
     check: 'Проверить',
     correct: 'Верно!',
     withAccent: 'Верно, но с ударением:',
@@ -92,6 +93,7 @@ const el: Messages = {
   round: { finish: 'Τέλος', listen: 'Ακρόαση', translation: 'Μετάφραση', next: 'Επόμενο', results: 'Αποτελέσματα', timeUp: 'Ο χρόνος τελείωσε' },
   writing: {
     answerLabel: 'Απάντηση στα ελληνικά',
+    hint: 'Βοήθεια',
     check: 'Έλεγχος',
     correct: 'Σωστά!',
     withAccent: 'Σωστά, αλλά με τόνο:',

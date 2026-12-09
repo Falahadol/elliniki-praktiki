@@ -32,6 +32,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
   const [answered, setAnswered] = useState<WritingAnswer | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [showTranslation, setShowTranslation] = useState(false)
+  const [showHint, setShowHint] = useState(false)
   const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const inputRef = useRef<HTMLInputElement>(null)
   const { canSpeak, speak } = useSpeech(greekSpeechLang)
@@ -57,6 +58,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
     setTyped('')
     setAnswered(null)
     setShowTranslation(false)
+    setShowHint(false)
   }
 
   const check = () => {
@@ -103,6 +105,14 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
           >
             {t.round.translation}
           </button>
+          <button
+            type="button"
+            onPointerDown={keepInputFocused}
+            onClick={() => setShowHint((shown) => !shown)}
+            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium"
+          >
+            {t.writing.hint}
+          </button>
           {answered && canSpeak && (
             <button
               type="button"
@@ -118,6 +128,11 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
         {showTranslation && (
           <p lang="ru" className="text-center text-slate-600">
             {fillSentence(sentence.ru, phrase)}
+          </p>
+        )}
+        {showHint && (
+          <p lang="el" className="text-center text-lg font-semibold text-slate-700">
+            {question.verb.forms[0].el}
           </p>
         )}
         {answered && (
