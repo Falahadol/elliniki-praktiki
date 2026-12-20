@@ -6,9 +6,9 @@ import {
   mainForm,
   pickQuestion,
   roundLimit,
-  timedSessionMinutes,
   type Question,
 } from './pickQuestion'
+import { timedSessionMinutes } from '../shared/sessionLength'
 
 function forms(...greek: string[]) {
   return greek.map((el) => ({ el, ru: `ru ${el}` }))

@@ -1,16 +1,10 @@
 import { useState } from 'react'
 import { useI18n } from '../../i18n/LocaleContext'
-import type { Messages } from '../../i18n/messages'
-import type { ConjugationContent } from '../../content/conjugation'
-import { SESSION_LENGTHS, timedSessionMinutes, type SessionLength } from './pickQuestion'
+import { conjugation, type ConjugationContent } from '../../content/conjugation'
+import { LengthPicker } from '../shared/LengthPicker'
+import { SESSION_LENGTHS, type SessionLength } from '../shared/sessionLength'
 
 export type SetupChoice = { groupIds: string[]; length: SessionLength }
-
-function lengthLabel(length: SessionLength, t: Messages) {
-  if (length === 'timed') return t.setup.minutes(timedSessionMinutes)
-  if (length === 'all') return t.setup.all
-  return t.setup.words(length)
-}
 
 function setupStorageKey(exerciseId: string) {
   return `${exerciseId}.setup`
@@ -29,13 +23,13 @@ function loadSetupChoice(storageKey: string, content: ConjugationContent): Setup
   return { groupIds: content.groups.slice(0, 1).map((group) => group.id), length: SESSION_LENGTHS[0] }
 }
 
-type Props = { exerciseId: string; content: ConjugationContent; onStart: (choice: SetupChoice) => void }
+type Props = { exerciseId: string; onStart: (choice: SetupChoice) => void }
 
-export function VerbSetup({ exerciseId, content, onStart }: Props) {
+export function VerbSetup({ exerciseId, onStart }: Props) {
   const { t } = useI18n()
   const storageKey = setupStorageKey(exerciseId)
-  const [choice, setChoice] = useState(() => loadSetupChoice(storageKey, content))
-  const allSelected = choice.groupIds.length === content.groups.length
+  const [choice, setChoice] = useState(() => loadSetupChoice(storageKey, conjugation))
+  const allSelected = choice.groupIds.length === conjugation.groups.length
 
   const toggleGroup = (id: string) =>
     setChoice((current) => ({
@@ -46,7 +40,7 @@ export function VerbSetup({ exerciseId, content, onStart }: Props) {
     }))
 
   const toggleAll = () =>
-    setChoice((current) => ({ ...current, groupIds: allSelected ? [] : content.groups.map((group) => group.id) }))
+    setChoice((current) => ({ ...current, groupIds: allSelected ? [] : conjugation.groups.map((group) => group.id) }))
 
   const start = () => {
     localStorage.setItem(storageKey, JSON.stringify(choice))
@@ -64,7 +58,7 @@ export function VerbSetup({ exerciseId, content, onStart }: Props) {
             {allSelected ? t.setup.clearAll : t.setup.selectAll}
           </button>
         </div>
-        {content.groups.map((group) => (
+        {conjugation.groups.map((group) => (
           <label
             key={group.id}
             className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 has-checked:border-blue-600 has-checked:bg-blue-50"
@@ -83,23 +77,11 @@ export function VerbSetup({ exerciseId, content, onStart }: Props) {
         ))}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold text-slate-700">{t.setup.length}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          {SESSION_LENGTHS.map((length) => (
-            <button
-              key={length}
-              type="button"
-              onClick={() => setChoice((current) => ({ ...current, length }))}
-              className={`rounded-xl border py-3 font-medium ${
-                choice.length === length ? 'border-blue-700 bg-blue-700 text-white' : 'border-slate-200 bg-white'
-              }`}
-            >
-              {lengthLabel(length, t)}
-            </button>
-          ))}
-        </div>
-      </section>
+      <LengthPicker
+        value={choice.length}
+        countLabel={t.setup.words}
+        onChange={(length) => setChoice((current) => ({ ...current, length }))}
+      />
 
       <button
         type="button"

@@ -3,8 +3,8 @@ import { useSpeech } from '../../audio/useSpeech'
 import { conjugation } from '../../content/conjugation'
 import { useI18n } from '../../i18n/LocaleContext'
 import { correctPersonIndexes, isCorrectAnswer, type Question } from '../verbs/pickQuestion'
-import { RoundHeader } from '../verbs/RoundHeader'
-import { useRoundProgress } from '../verbs/useRoundProgress'
+import { RoundHeader } from '../shared/RoundHeader'
+import { useRoundProgress } from '../shared/useRoundProgress'
 import type { RoundProps } from '../verbs/VerbExercisePage'
 
 export type ConjugationAnswer = { question: Question; chosenIndex: number; correct: boolean }

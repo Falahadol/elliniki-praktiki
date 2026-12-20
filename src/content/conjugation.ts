@@ -8,7 +8,7 @@ export type ConjugationContent = { persons: string[]; groups: VerbGroup[] }
 
 export const conjugation: ConjugationContent = data
 
-const groupIdPattern = /^[A-Za-z0-9_-]+$/
+export const groupIdPattern = /^[A-Za-z0-9_-]+$/
 export const verbPlaceholder = '{verb}'
 
 export function spellings(form: VerbForm): string[] {

@@ -1,5 +1,6 @@
 const ruPlural = new Intl.PluralRules('ru-RU')
 const ruWords: Record<string, string> = { one: 'слово', few: 'слова', many: 'слов', other: 'слова' }
+const ruQuestions: Record<string, string> = { one: 'вопрос', few: 'вопроса', many: 'вопросов', other: 'вопроса' }
 
 const ru = {
   dateLocale: 'ru-RU',
@@ -11,6 +12,7 @@ const ru = {
   exercises: {
     conjugation: { title: 'Спряжение глаголов', description: 'Отнеси форму глагола к нужному лицу' },
     writing: { title: 'Напиши глагол', description: 'Напиши по-гречески глагол из русской фразы' },
+    questions: { title: 'Задай вопрос', description: 'Напиши вопрос по-гречески' },
   } as Record<string, { title: string; description: string }>,
   setup: {
     groups: 'Группы глаголов',
@@ -20,6 +22,7 @@ const ru = {
     length: 'Длительность',
     minutes: (count: number) => `${count} мин`,
     words: (count: number) => `${count} ${ruWords[ruPlural.select(count)]}`,
+    questions: (count: number) => `${count} ${ruQuestions[ruPlural.select(count)]}`,
     all: 'Все',
     start: 'Начать',
   },
@@ -32,6 +35,7 @@ const ru = {
     withAccent: 'Верно, но с ударением:',
     rightAnswer: 'Правильный ответ:',
   },
+  questions: { answerLabel: 'Вопрос по-гречески' },
   summary: {
     score: (correct: number, total: number) => `верно ${correct} из ${total}`,
     save: {
@@ -78,6 +82,7 @@ const el: Messages = {
   exercises: {
     conjugation: { title: 'Κλίση ρημάτων', description: 'Αντιστοιχίστε τον τύπο του ρήματος στο σωστό πρόσωπο' },
     writing: { title: 'Γράψε το ρήμα', description: 'Γράψτε στα ελληνικά το ρήμα της ρωσικής φράσης' },
+    questions: { title: 'Κάνε μια ερώτηση', description: 'Γράψτε την ερώτηση στα ελληνικά' },
   },
   setup: {
     groups: 'Ομάδες ρημάτων',
@@ -87,6 +92,7 @@ const el: Messages = {
     length: 'Διάρκεια',
     minutes: (count) => `${count} λεπτά`,
     words: (count) => `${count} ${count === 1 ? 'λέξη' : 'λέξεις'}`,
+    questions: (count) => `${count} ${count === 1 ? 'ερώτηση' : 'ερωτήσεις'}`,
     all: 'Όλες',
     start: 'Έναρξη',
   },
@@ -99,6 +105,7 @@ const el: Messages = {
     withAccent: 'Σωστά, αλλά με τόνο:',
     rightAnswer: 'Η σωστή απάντηση:',
   },
+  questions: { answerLabel: 'Η ερώτηση στα ελληνικά' },
   summary: {
     score: (correct, total) => `σωστά ${correct} από ${total}`,
     save: {

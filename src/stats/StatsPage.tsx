@@ -1,7 +1,6 @@
 import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import { conjugation } from '../content/conjugation'
 import { db } from '../firebase'
 import { exercises } from '../exercises/registry'
 import { useI18n } from '../i18n/LocaleContext'
@@ -20,8 +19,18 @@ type Loaded = {
   sessions: (SessionRecord & { id: string })[]
 }
 
-function groupTitle(id: string) {
-  return conjugation.groups.find((group) => group.id === id)?.title ?? id
+function exerciseGroups(exercise: string) {
+  return exercises.find((item) => item.id === exercise)?.groups ?? []
+}
+
+function groupTitle(exercise: string, id: string) {
+  return exerciseGroups(exercise).find((group) => group.id === id)?.title ?? id
+}
+
+function sessionGroupsLabel(session: SessionRecord, allLabel: string) {
+  const groups = exerciseGroups(session.exercise)
+  const coversAll = groups.length > 1 && groups.every((group) => session.groups.includes(group.id))
+  return coversAll ? allLabel : session.groups.map((id) => groupTitle(session.exercise, id)).join(', ')
 }
 
 function formatPercent(value: number | null) {
@@ -43,7 +52,7 @@ function exerciseOrder(groups: GroupEntry[]) {
   return [...known.filter((id) => present.has(id)), ...[...present].filter((id) => !known.includes(id))]
 }
 
-function ExerciseStats({ title, groups }: { title: string; groups: GroupEntry[] }) {
+function ExerciseStats({ exercise, title, groups }: { exercise: string; title: string; groups: GroupEntry[] }) {
   const { t } = useI18n()
   const hardest = hardestForms(groups, hardestFormsCount)
   return (
@@ -58,7 +67,7 @@ function ExerciseStats({ title, groups }: { title: string; groups: GroupEntry[] 
               <li key={id} className="rounded-xl bg-white px-4 py-3">
                 <div className="flex justify-between text-sm">
                   <span lang="el" className="font-medium">
-                    {groupTitle(id)}
+                    {groupTitle(exercise, id)}
                   </span>
                   <span className="tabular-nums text-slate-600">
                     {formatPercent(percent)} · {t.stats.answers(stats.correct + stats.wrong)}
@@ -153,6 +162,7 @@ export function StatsPage() {
         exerciseOrder(loaded.groups).map((exercise) => (
           <ExerciseStats
             key={exercise}
+            exercise={exercise}
             title={t.exercises[exercise]?.title ?? exercise}
             groups={loaded.groups.filter((group) => group.exercise === exercise)}
           />
@@ -173,7 +183,7 @@ export function StatsPage() {
                 <span className="text-sm text-slate-500">
                   {session.finishedAt?.toDate().toLocaleString(t.dateLocale, { dateStyle: 'short', timeStyle: 'short' }) ?? t.stats.justNow}
                   {' · '}
-                  {session.groups.map(groupTitle).join(', ')}
+                  {sessionGroupsLabel(session, t.setup.all)}
                 </span>
               </li>
             ))}

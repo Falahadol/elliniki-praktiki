@@ -1,22 +1,23 @@
 import type { ReactNode } from 'react'
 import { useI18n } from '../../i18n/LocaleContext'
-import type { VerbAnswer } from './VerbExercisePage'
 
 export type SaveState = 'anonymous' | 'empty' | 'saving' | 'saved' | 'failed'
 
-type Props<Answer extends VerbAnswer> = {
+type Props<Answer extends { correct: boolean }> = {
   answers: Answer[]
   renderMistake: (answer: Answer) => ReactNode
   saveState: SaveState
+  changeSetupLabel: string
   onSignIn: () => void
   onRepeat: () => void
   onChangeSetup: () => void
 }
 
-export function SessionSummary<Answer extends VerbAnswer>({
+export function SessionSummary<Answer extends { correct: boolean }>({
   answers,
   renderMistake,
   saveState,
+  changeSetupLabel,
   onSignIn,
   onRepeat,
   onChangeSetup,
@@ -57,7 +58,7 @@ export function SessionSummary<Answer extends VerbAnswer>({
 
       <div className="grid grid-cols-2 gap-3">
         <button type="button" onClick={onChangeSetup} className="rounded-2xl border border-slate-300 bg-white py-4 font-semibold">
-          {t.summary.otherGroups}
+          {changeSetupLabel}
         </button>
         <button type="button" onClick={onRepeat} className="rounded-2xl bg-blue-700 py-4 font-semibold text-white">
           {t.summary.again}

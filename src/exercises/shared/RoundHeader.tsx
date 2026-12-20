@@ -10,7 +10,7 @@ function formatClock(ms: number) {
   return `${Math.floor(totalSeconds / secondsPerMinute)}:${String(seconds).padStart(2, '0')}`
 }
 
-type Props = { progress: RoundProgress; correctCount: number; onFinish: () => void }
+type Props = { progress: RoundProgress<unknown>; correctCount: number; onFinish: () => void }
 
 export function RoundHeader({ progress, correctCount, onFinish }: Props) {
   const { t } = useI18n()

@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { ConjugationPage } from './exercises/conjugation/ConjugationPage'
+import { QuestionsPage } from './exercises/questions/QuestionsPage'
 import { exercises } from './exercises/registry'
 import { WritingPage } from './exercises/writing/WritingPage'
 import { LocaleProvider, useI18n } from './i18n/LocaleContext'
@@ -87,6 +88,7 @@ function Layout() {
           <Route path="/" element={<Home />} />
           <Route path="/conjugation" element={<ConjugationPage />} />
           <Route path="/writing" element={<WritingPage />} />
+          <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="*" element={<Home />} />
         </Routes>
