@@ -11,7 +11,6 @@ import { checkPhrase, type Phrase } from './pickPhrase'
 export type QuestionsAnswer = { question: Phrase; typed: string; spelling: Spelling; correct: boolean }
 
 const greekSpeechLang = 'el-GR'
-const delayAfterExactAnswerMs = 800
 
 function keepInputFocused(event: PointerEvent<HTMLButtonElement>) {
   event.preventDefault()
@@ -30,7 +29,6 @@ export function QuestionsRound({ limit, pick, onAnswer, onFinish }: RoundProps<P
   const [answered, setAnswered] = useState<QuestionsAnswer | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [showHint, setShowHint] = useState(false)
-  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const inputRef = useRef<HTMLInputElement>(null)
   const { canSpeak, speak } = useSpeech(greekSpeechLang)
 
@@ -39,11 +37,9 @@ export function QuestionsRound({ limit, pick, onAnswer, onFinish }: RoundProps<P
 
   useEffect(() => {
     inputRef.current?.focus()
-    return () => clearTimeout(advanceTimer.current)
   }, [])
 
   const next = () => {
-    clearTimeout(advanceTimer.current)
     if (!progress.advance()) {
       onFinish()
       return
@@ -59,9 +55,7 @@ export function QuestionsRound({ limit, pick, onAnswer, onFinish }: RoundProps<P
     const answer = { question, typed, spelling, correct: spelling !== 'wrong' }
     setAnswered(answer)
     onAnswer(answer)
-    if (!answer.correct) return
-    setCorrectCount((count) => count + 1)
-    if (spelling === 'exact') advanceTimer.current = setTimeout(next, delayAfterExactAnswerMs)
+    if (answer.correct) setCorrectCount((count) => count + 1)
   }
 
   const verdict = answered && {
@@ -133,9 +127,7 @@ export function QuestionsRound({ limit, pick, onAnswer, onFinish }: RoundProps<P
         placeholder={t.questions.answerLabel}
         lang="el"
         autoCapitalize="none"
-        autoCorrect="off"
         autoComplete="off"
-        spellCheck={false}
         enterKeyHint="done"
         className={`rounded-2xl border-2 bg-white px-4 py-3 text-xl ${
           answered ? (answered.correct ? 'border-green-600' : 'border-red-600') : 'border-slate-300 focus:border-blue-600'
@@ -143,16 +135,14 @@ export function QuestionsRound({ limit, pick, onAnswer, onFinish }: RoundProps<P
       />
 
       {answered ? (
-        answered.spelling !== 'exact' && (
-          <button
-            type="button"
-            onPointerDown={keepInputFocused}
-            onClick={next}
-            className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white"
-          >
-            {isLast ? t.round.results : t.round.next}
-          </button>
-        )
+        <button
+          type="button"
+          onPointerDown={keepInputFocused}
+          onClick={next}
+          className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white"
+        >
+          {isLast ? t.round.results : t.round.next}
+        </button>
       ) : (
         <button
           type="button"

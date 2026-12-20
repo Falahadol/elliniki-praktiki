@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useSpeech } from '../../audio/useSpeech'
 import { conjugation } from '../../content/conjugation'
 import { useI18n } from '../../i18n/LocaleContext'
@@ -10,7 +10,6 @@ import type { RoundProps } from '../verbs/VerbExercisePage'
 export type ConjugationAnswer = { question: Question; chosenIndex: number; correct: boolean }
 
 const greekSpeechLang = 'el-GR'
-const delayAfterCorrectAnswerMs = 800
 
 function personButtonClass(index: number, answered: ConjugationAnswer | null, rightIndexes: number[]) {
   const base = 'min-h-16 rounded-2xl border-2 px-2 py-3 text-lg font-semibold transition-colors'
@@ -27,7 +26,6 @@ export function ConjugationRound({ limit, pick, onAnswer, onFinish }: RoundProps
   const [answered, setAnswered] = useState<ConjugationAnswer | null>(null)
   const [correctCount, setCorrectCount] = useState(0)
   const [showTranslation, setShowTranslation] = useState(false)
-  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { canSpeak, speak } = useSpeech(greekSpeechLang)
 
   const { question, isLast } = progress
@@ -42,16 +40,12 @@ export function ConjugationRound({ limit, pick, onAnswer, onFinish }: RoundProps
     setShowTranslation(false)
   }
 
-  useEffect(() => () => clearTimeout(advanceTimer.current), [])
-
   const choose = (chosenIndex: number) => {
     if (answered) return
     const answer = { question, chosenIndex, correct: isCorrectAnswer(question, chosenIndex) }
     setAnswered(answer)
     onAnswer(answer)
-    if (!answer.correct) return
-    setCorrectCount((count) => count + 1)
-    advanceTimer.current = setTimeout(next, delayAfterCorrectAnswerMs)
+    if (answer.correct) setCorrectCount((count) => count + 1)
   }
 
   const half = Math.ceil(persons.length / 2)
@@ -101,7 +95,7 @@ export function ConjugationRound({ limit, pick, onAnswer, onFinish }: RoundProps
         ))}
       </div>
 
-      {answered && !answered.correct && (
+      {answered && (
         <button type="button" onClick={next} className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white">
           {isLast ? t.round.results : t.round.next}
         </button>

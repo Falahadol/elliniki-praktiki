@@ -13,7 +13,6 @@ import { bestSpelling, letters, matchingLetters, sameLengthSpellings, type Spell
 export type WritingAnswer = { question: Question; typed: string; spelling: Spelling; target: string; correct: boolean }
 
 const greekSpeechLang = 'el-GR'
-const delayAfterExactAnswerMs = 800
 
 function keepInputFocused(event: PointerEvent<HTMLButtonElement>) {
   event.preventDefault()
@@ -33,7 +32,6 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
   const [correctCount, setCorrectCount] = useState(0)
   const [showTranslation, setShowTranslation] = useState(false)
   const [showHint, setShowHint] = useState(false)
-  const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const inputRef = useRef<HTMLInputElement>(null)
   const { canSpeak, speak } = useSpeech(greekSpeechLang)
 
@@ -46,11 +44,9 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
 
   useEffect(() => {
     inputRef.current?.focus()
-    return () => clearTimeout(advanceTimer.current)
   }, [])
 
   const next = () => {
-    clearTimeout(advanceTimer.current)
     if (!progress.advance()) {
       onFinish()
       return
@@ -67,9 +63,7 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
     const answer = { question, typed, spelling, target, correct: spelling !== 'wrong' }
     setAnswered(answer)
     onAnswer(answer)
-    if (!answer.correct) return
-    setCorrectCount((count) => count + 1)
-    if (spelling === 'exact') advanceTimer.current = setTimeout(next, delayAfterExactAnswerMs)
+    if (answer.correct) setCorrectCount((count) => count + 1)
   }
 
   const verdict = answered && {
@@ -158,16 +152,14 @@ export function WritingRound({ limit, pick, onAnswer, onFinish }: RoundProps<Wri
       />
 
       {answered ? (
-        answered.spelling !== 'exact' && (
-          <button
-            type="button"
-            onPointerDown={keepInputFocused}
-            onClick={next}
-            className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white"
-          >
-            {isLast ? t.round.results : t.round.next}
-          </button>
-        )
+        <button
+          type="button"
+          onPointerDown={keepInputFocused}
+          onClick={next}
+          className="rounded-2xl bg-blue-700 py-4 text-lg font-semibold text-white"
+        >
+          {isLast ? t.round.results : t.round.next}
+        </button>
       ) : (
         <button
           type="button"
